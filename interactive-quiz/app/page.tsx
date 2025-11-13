@@ -205,83 +205,127 @@ const questionContent: Record<number, {
 
 const MAX_QUESTION = 5
 
-// --- Quiz Summary Component to record correct and incorrect answers ---
-
+// --- Quiz Summary Component (Updated for Seamless Explanation Toggle) ---
 const QuizSummary = ({ summary, questionContent, onRetry }: QuizSummaryProps) => {
+  // Local state to track which explanations are open. Using an object for quick lookups.
+  const [openExplanations, setOpenExplanations] = useState<Record<number, boolean>>({});
+
   const correctCount = useMemo(() => summary.filter(item => item.isCorrect).length, [summary]);
   const totalQuestions = summary.length;
+  // Removed ** bolding from the percentage score display
   const scorePercentage = ((correctCount / totalQuestions) * 100).toFixed(0);
+
+  // Toggle function
+  const toggleExplanation = (questionId: number) => {
+    setOpenExplanations(prev => ({
+      ...prev,
+      [questionId]: !prev[questionId],
+    }));
+  };
 
   return (
     <div className="min-h-screen bg-background py-10">
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="text-center mb-10">
-          <h1 className="text-4xl font-extrabold text-[#1CB0F6] mb-2">Quiz Results! 🎉</h1>
-          <p className="text-xl text-gray-700">You scored **{correctCount} out of {totalQuestions}** ({scorePercentage}%)</p>
-        </div>
-
-        <div className="bg-white shadow-2xl rounded-3xl p-6 border-4 border-[#FFC800] mb-8">
-          <h2 className="text-2xl font-bold text-gray-800 mb-4 border-b pb-2">Detailed Breakdown</h2>
-          <div className="space-y-6">
-            {summary.map((item, index) => (
-              <div
-                key={item.question.id}
-                className={`p-4 rounded-xl border-2 transition-all ${
-                  item.isCorrect ? 'bg-green-50 border-green-300' : 'bg-red-50 border-red-300'
-                }`}
-              >
-                <div className="flex justify-between items-start mb-2">
-                  <h3 className="text-lg font-bold">
-                    Q{index + 1}: {item.question.title}
-                  </h3>
-                  <span className={`px-3 py-1 rounded-full text-sm font-semibold ${
-                    item.isCorrect
-                      ? 'bg-[#58CC02] text-white'
-                      : 'bg-[#FF4B4B] text-white'
-                  }`}>
-                    {item.isCorrect ? 'Correct' : 'Incorrect'}
-                  </span>
-                </div>
-
-                <div className="text-sm space-y-1">
-                  <p>
-                    <span className="font-bold">Your Answer:</span>{' '}
-                    <span className={item.isCorrect ? 'text-green-700' : 'text-red-700'}>
-                      {item.userAnswer || (item.question.type === 'slider' ? 'Not Answered' : 'Not Selected')}
-                    </span>
-                  </p>
-                  <p>
-                    <span className="font-bold">Correct Answer:</span>{' '}
-                    <span className="text-gray-900">
-                      {item.question.type === 'mcq'
-                        ? (item.question as McqQuestion).correctAnswer
-                        : (item.question as SliderQuestion).correctAnswer
-                      }
-                    </span>
-                  </p>
-                </div>
-
-                {/* Show Hint/Explanation */}
-                <div className="mt-3 pt-3 border-t border-gray-200">
-                    <p className="text-sm font-bold text-[#1CB0F6] mb-1">Explanation:</p>
-                    {questionContent[item.question.id].hints}
-                </div>
-              </div>
-            ))}
+        
+        {/* Score Header Card */}
+        <div className="bg-[#1CB0F6] shadow-2xl rounded-3xl p-8 text-center text-white mb-8 border-4 border-[#1CB0F6]">
+          <h1 className="text-4xl font-extrabold mb-3">Quiz Results</h1>
+          <p className="text-2xl font-semibold">You scored {correctCount} out of {totalQuestions}</p>
+          <div className="mt-4 bg-white text-[#1CB0F6] px-5 py-2 rounded-xl inline-block shadow-lg">
+             <span className="text-3xl font-extrabold">{scorePercentage}%</span>
           </div>
         </div>
 
-        <Button
-          className="w-full h-14 bg-[#FFC800] hover:bg-[#FFC800]/90 text-white text-lg rounded-2xl font-bold shadow-lg mt-5 transition-transform hover:scale-105"
-          onClick={onRetry}
-        >
-          Try Again! 🔄
-        </Button>
-        <Button
-          className="w-full h-14 bg-[#999999] hover:bg-[#FFFFF0]/90 text-black text-lg rounded-2xl font-bold shadow-lg mt-5"
-        >
-          Next Lesson (Coming Soon!)
-        </Button>
+        {/* Detailed Breakdown Card */}
+        <div className="bg-white shadow-2xl rounded-3xl p-6 border-4 border-gray-200 mb-8">
+          <h2 className="text-2xl font-bold text-foreground mb-4 border-b-2 pb-2">Detailed Breakdown</h2>
+          <div className="space-y-6">
+            {summary.map((item, index) => {
+                const questionId = item.question.id;
+                const isOpen = openExplanations[questionId];
+                const cardBgColor = item.isCorrect ? 'bg-[#58CC02]' : 'bg-[#FF4B4B]';
+                const cardBorderColor = item.isCorrect ? 'border-[#4AA802]' : 'border-[#D94242]';
+
+                return (
+                    <div
+                        key={questionId}
+                        className={`p-5 rounded-3xl border-2 transition-all shadow-lg ${cardBgColor} ${cardBorderColor}`} 
+                    >
+                        <div className="flex justify-between items-start mb-3">
+                            <h3 className="text-lg font-bold text-white">
+                                Q{index + 1}: {item.question.title}
+                            </h3>
+                            {}
+                            <span className={`px-4 py-1 rounded-full text-sm font-bold shadow-sm bg-white ${
+                                item.isCorrect
+                                  ? 'text-[#58CC02]' 
+                                  : 'text-[#FF4B4B]'
+                            }`}>
+                                {item.isCorrect ? 'Correct' : 'Incorrect'}
+                            </span>
+                        </div>
+
+                        <div className="text-sm space-y-2 pl-2 mb-4 text-white"> 
+                            <p>
+                                <span className="font-bold">Your Answer:</span>{' '}
+                                <span className="font-semibold">
+                                    {item.userAnswer || (item.question.type === 'slider' ? 'Not Answered' : 'Not Selected')}
+                                </span>
+                            </p>
+                            <p>
+                                <span className="font-bold">Correct Answer:</span>{' '}
+                                <span className="font-semibold">
+                                    {item.question.type === 'mcq'
+                                      ? (item.question as McqQuestion).correctAnswer
+                                      : (item.question as SliderQuestion).correctAnswer
+                                    }
+                                </span>
+                            </p>
+                        </div>
+
+                        {/* Explanation Toggle/Container */}
+                        <div 
+                          className={`rounded-2xl shadow-inner transition-all duration-300 overflow-hidden ${isOpen ? 'border-2 border-[#FFC800]' : ''}`}
+                        >
+                            {/* Toggle Button */}
+                            <button
+                                onClick={() => toggleExplanation(questionId)}
+                                className={`w-full bg-[#FFC800] hover:bg-[#FFC800]/90 text-white font-bold py-3 px-5 text-sm flex items-center justify-between transition-colors ${
+                                    isOpen ? 'rounded-t-2xl' : 'rounded-2xl'
+                                }`}
+                            >
+                                <span className="text-base">{isOpen ? 'Hide Solution Details' : 'Show Solution Details'}</span>
+                                <span>{isOpen ? '▲' : '▼'}</span>
+                            </button>
+                            
+                            {/* Explanation Content */}
+                            {isOpen && (
+                                <div className="p-4 text-white border-t border-white/50 bg-[#FFC800]">
+                                    {questionContent[questionId].hints}
+                                </div>
+                            )}
+                        </div>
+                    </div>
+                );
+            })}
+          </div>
+        </div>
+
+        {/* Action Buttons */}
+        <div className="space-y-4">
+            <Button
+              className="w-full h-14 bg-[#FFC800] hover:bg-[#FFC800]/90 text-white text-lg rounded-2xl font-bold shadow-lg transition-transform hover:scale-[1.01]"
+              onClick={onRetry}
+            >
+              Retry Quiz
+            </Button>
+            <Button
+              className="w-full h-14 bg-gray-300 text-gray-600 text-lg rounded-2xl font-bold shadow-lg disabled:opacity-100"
+              disabled
+            >
+              Next Lesson (Coming Soon!)
+            </Button>
+        </div>
       </div>
     </div>
   );
@@ -546,8 +590,8 @@ export default function QuizPage() {
   // --- Time Up Modal Component ---
   const TimeUpModal = () => (
     <div className="fixed inset-0 bg-black bg-opacity-70 z-50 flex items-center justify-center p-4">
-      <div className="bg-white rounded-3xl p-8 max-w-sm w-full text-center shadow-2xl border-4 border-[#FF4B4B]">
-        <h3 className="text-3xl font-extrabold text-[#FF4B4B] mb-4">⏰ Time's Up!</h3>
+      <div className="bg-white rounded-3xl p-8 max-w-sm w-full text-center shadow-2xl border-4 border-[#58CC02]">
+        <h3 className="text-3xl font-extrabold text-[#FF4B4B] mb-4">Time's Up!</h3>
         <p className="text-lg text-gray-700 mb-6">
           Your 3 minutes for this question have finished. What would you like to do?
         </p>
