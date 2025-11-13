@@ -1,11 +1,14 @@
 "use client"
 
-import { useState, useEffect, JSX } from "react"
+import { useState, useEffect, JSX, useMemo } from "react"
 import { Button } from "@/components/ui/button"
 import { Slider } from "@/components/ui/slider"
 import { InlineMath } from "react-katex"
 import "katex/dist/katex.min.css"
 import { CalculusGraph } from "@/components/CalculusGraph"
+
+// Define the initial time in seconds (3 minutes)
+const INITIAL_TIME_SECONDS = 180
 
 // --- Question Data Setup ---
 
@@ -29,6 +32,22 @@ interface McqQuestion extends QuestionBase {
 }
 
 type Question = SliderQuestion | McqQuestion
+
+// --- Quiz Summary Types ---
+interface SummaryItem {
+  question: Question;
+  isCorrect: boolean;
+  userAnswer: string;
+}
+
+interface QuizSummaryProps {
+  summary: SummaryItem[];
+  // Using the same type as the global questionContent for consistency
+  questionContent: Record<number, { hints: JSX.Element; mistakes: string[] }>;
+  onRetry: () => void;
+}
+// --- END Quiz Summary Types ---
+
 
 const questions: Question[] = [
   {
@@ -75,7 +94,7 @@ const questions: Question[] = [
   } as McqQuestion,
 ]
 
-// Question-specific hints and mistakes (Updated to use JSX for hints)
+// Question-specific hints and mistakes 
 const questionContent: Record<number, {
   hints: JSX.Element
   mistakes: string[]
@@ -186,44 +205,124 @@ const questionContent: Record<number, {
 
 const MAX_QUESTION = 5
 
+// --- Quiz Summary Component to record correct and incorrect answers ---
+
+const QuizSummary = ({ summary, questionContent, onRetry }: QuizSummaryProps) => {
+  const correctCount = useMemo(() => summary.filter(item => item.isCorrect).length, [summary]);
+  const totalQuestions = summary.length;
+  const scorePercentage = ((correctCount / totalQuestions) * 100).toFixed(0);
+
+  return (
+    <div className="min-h-screen bg-background py-10">
+      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="text-center mb-10">
+          <h1 className="text-4xl font-extrabold text-[#1CB0F6] mb-2">Quiz Results! 🎉</h1>
+          <p className="text-xl text-gray-700">You scored **{correctCount} out of {totalQuestions}** ({scorePercentage}%)</p>
+        </div>
+
+        <div className="bg-white shadow-2xl rounded-3xl p-6 border-4 border-[#FFC800] mb-8">
+          <h2 className="text-2xl font-bold text-gray-800 mb-4 border-b pb-2">Detailed Breakdown</h2>
+          <div className="space-y-6">
+            {summary.map((item, index) => (
+              <div
+                key={item.question.id}
+                className={`p-4 rounded-xl border-2 transition-all ${
+                  item.isCorrect ? 'bg-green-50 border-green-300' : 'bg-red-50 border-red-300'
+                }`}
+              >
+                <div className="flex justify-between items-start mb-2">
+                  <h3 className="text-lg font-bold">
+                    Q{index + 1}: {item.question.title}
+                  </h3>
+                  <span className={`px-3 py-1 rounded-full text-sm font-semibold ${
+                    item.isCorrect
+                      ? 'bg-[#58CC02] text-white'
+                      : 'bg-[#FF4B4B] text-white'
+                  }`}>
+                    {item.isCorrect ? 'Correct' : 'Incorrect'}
+                  </span>
+                </div>
+
+                <div className="text-sm space-y-1">
+                  <p>
+                    <span className="font-bold">Your Answer:</span>{' '}
+                    <span className={item.isCorrect ? 'text-green-700' : 'text-red-700'}>
+                      {item.userAnswer || (item.question.type === 'slider' ? 'Not Answered' : 'Not Selected')}
+                    </span>
+                  </p>
+                  <p>
+                    <span className="font-bold">Correct Answer:</span>{' '}
+                    <span className="text-gray-900">
+                      {item.question.type === 'mcq'
+                        ? (item.question as McqQuestion).correctAnswer
+                        : (item.question as SliderQuestion).correctAnswer
+                      }
+                    </span>
+                  </p>
+                </div>
+
+                {/* Show Hint/Explanation */}
+                <div className="mt-3 pt-3 border-t border-gray-200">
+                    <p className="text-sm font-bold text-[#1CB0F6] mb-1">Explanation:</p>
+                    {questionContent[item.question.id].hints}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <Button
+          className="w-full h-14 bg-[#FFC800] hover:bg-[#FFC800]/90 text-white text-lg rounded-2xl font-bold shadow-lg mt-5 transition-transform hover:scale-105"
+          onClick={onRetry}
+        >
+          Try Again! 🔄
+        </Button>
+        <Button
+          className="w-full h-14 bg-[#999999] hover:bg-[#FFFFF0]/90 text-black text-lg rounded-2xl font-bold shadow-lg mt-5"
+        >
+          Next Lesson (Coming Soon!)
+        </Button>
+      </div>
+    </div>
+  );
+};
+
+
+
 export default function QuizPage() {
   const [currentQuestion, setCurrentQuestion] = useState(1)
   const [sliderValue, setSliderValue] = useState(50)
-  const [timeRemaining, setTimeRemaining] = useState(60)
+  const [timeRemaining, setTimeRemaining] = useState(INITIAL_TIME_SECONDS)
+  const [isTimerEnabled, setIsTimerEnabled] = useState(true) 
   const [showHint, setShowHint] = useState(false)
   const [showMistakes, setShowMistakes] = useState(false)
   const [isAnswerChecked, setIsAnswerChecked] = useState(false)
   const [isCorrect, setIsCorrect] = useState<boolean | null>(null)
   const [selectedMcqOption, setSelectedMcqOption] = useState<number | null>(null)
+  const [showTimeUpModal, setShowTimeUpModal] = useState(false) 
+  const [quizSummary, setQuizSummary] = useState<SummaryItem[]>([])
+  const [isQuizFinished, setIsQuizFinished] = useState(false)
 
-   // Timer countdown effect
+  const questionData = questions[currentQuestion - 1]
+
+  // Timer countdown effect
   useEffect(() => {
-    // Stop if time is already 0
-    if (timeRemaining <= 0) return
+    // Stop if timer is disabled, time is 0, or an answer is checked
+    if (!isTimerEnabled || timeRemaining <= 0 || isAnswerChecked) return
 
-    // Decrease every 1 second
     const timer = setInterval(() => {
       setTimeRemaining((prev) => prev - 1)
     }, 1000)
 
-    // Cleanup when component unmounts or timer resets
     return () => clearInterval(timer)
-  }, [timeRemaining])
+  }, [timeRemaining, isTimerEnabled, isAnswerChecked])
 
+  // Time's up trigger 
   useEffect(() => {
-  if (timeRemaining === 0) {
-    alert("⏰ Time’s up! Try again or move to the next question.")
-    setIsAnswerChecked(true)
-  }
-}, [timeRemaining])
-
-  // Get current question data
-  const questionData = questions[currentQuestion - 1]
-
-  // Timer useEffect (Optional but kept for completeness)
-  useEffect(() => {
-    // Timer logic can go here
-  }, [timeRemaining])
+    if (isTimerEnabled && timeRemaining === 0) {
+      setShowTimeUpModal(true)
+    }
+  }, [timeRemaining, isTimerEnabled])
 
   // Reset state when changing questions
   const resetQuestionState = () => {
@@ -233,78 +332,105 @@ export default function QuizPage() {
     setShowHint(false)
     setShowMistakes(false)
     setSelectedMcqOption(null)
+    setTimeRemaining(INITIAL_TIME_SECONDS)
+    setShowTimeUpModal(false) 
   }
 
   // Question navigation
   const handleNextQuestion = () => {
     if (currentQuestion < MAX_QUESTION) {
       setCurrentQuestion(currentQuestion + 1)
-      setSliderValue(50)
-      setIsAnswerChecked(false)
-      setIsCorrect(null)
-      setShowHint(false)
-      setShowMistakes(false)
-      setTimeRemaining(60)
       resetQuestionState()
     } else {
-        // Move to completion screen
-        setCurrentQuestion(currentQuestion + 1)
+        // Switch to Summary View
+        setIsQuizFinished(true)
     }
   }
 
   const handlePreviousQuestion = () => {
     if (currentQuestion > 1) {
       setCurrentQuestion(currentQuestion - 1)
-      setSliderValue(50)
-      setIsAnswerChecked(false)
-      setIsCorrect(null)
-      setShowHint(false)
-      setShowMistakes(false)
-      setTimeRemaining(60)
       resetQuestionState()
     }
   }
   
+  // Update handleRetryQuiz to reset Summary state
   const handleRetryQuiz = () => {
     setCurrentQuestion(1)
     resetQuestionState()
-    setTimeRemaining(60) // Reset timer if you use it
+    setTimeRemaining(INITIAL_TIME_SECONDS) 
+    setQuizSummary([]) // Reset summary data
+    setIsQuizFinished(false) // Exit summary view
   }
 
-  // Answer checking logic for both types
+  // Answer checking logic to store results
   const handleCheckAnswer = () => {
     let correct = false;
-    let userAnswer = "N/A";
+    let userAnswer = ""; // Variable to store user's answer string
 
     if (questionData.type === "slider") {
       const sliderAnswer = parseFloat(displayValue);
       const data = questionData as SliderQuestion;
       const difference = Math.abs(sliderAnswer - data.correctAnswer);
       correct = difference <= data.tolerance;
-      userAnswer = displayValue;
+      userAnswer = displayValue; // Save the displayed slider value
     } else if (questionData.type === "mcq") {
       const data = questionData as McqQuestion;
       correct = selectedMcqOption === data.correctIndex;
-      userAnswer = selectedMcqOption !== null ? data.options[selectedMcqOption] : "No Answer";
+      userAnswer = selectedMcqOption !== null ? data.options[selectedMcqOption] : "Not Selected";
     }
+
+    // Save the result to state
+    const newSummaryItem: SummaryItem = {
+      question: questionData,
+      isCorrect: correct,
+      userAnswer: userAnswer,
+    };
+
+    setQuizSummary(prevSummary => {
+      // Check if we are just updating an existing item 
+      const existingIndex = prevSummary.findIndex(item => item.question.id === questionData.id);
+      if (existingIndex > -1) {
+        // If found, update the item
+        const newSummary = [...prevSummary];
+        newSummary[existingIndex] = newSummaryItem;
+        return newSummary;
+      }
+      // Otherwise, append the new item
+      return [...prevSummary, newSummaryItem];
+    });
 
     setIsCorrect(correct)
     setIsAnswerChecked(true)
   }
 
-  // Convert slider value based on question type
+  // --- Modal Handlers ---
+  const handleNeedMoreTime = () => {
+    setShowTimeUpModal(false)
+    setTimeRemaining(INITIAL_TIME_SECONDS) // Reset timer to full time
+  }
+
+  const handleModalNextQuestion = () => {
+    setShowTimeUpModal(false)
+    // Check answer and proceed (this mimics clicking the Check Answer button, then Next)
+    handleCheckAnswer() 
+    setTimeout(handleNextQuestion, 500) // Small delay to show feedback before moving
+  }
+
+
+  // Convert slider value based on question type 
   const displayValue = currentQuestion === 1
     ? ((sliderValue / 100) * 10 - 5).toFixed(1)
     : ((sliderValue / 100) * 5).toFixed(1)
 
-  // Format time as MM:SS
+  // Format time as MM:SS 
   const formatTime = (seconds: number) => {
     const mins = Math.floor(seconds / 60)
     const secs = seconds % 60
     return `${mins}:${secs.toString().padStart(2, '0')}`
   }
 
-  // Determine question type for graph component
+  // Determine question type for graph component 
   const getGraphQuestionType = () => {
     if (currentQuestion === 1) return "derivative"
     if (currentQuestion === 2) return "maximum"
@@ -315,7 +441,6 @@ export default function QuizPage() {
   }
 
   // --- JSX Helpers ---
-
   const instructionText = () => {
     switch (currentQuestion) {
       case 1:
@@ -417,48 +542,73 @@ export default function QuizPage() {
       ))}
     </div>
   )
-
+  
+  // --- Time Up Modal Component ---
+  const TimeUpModal = () => (
+    <div className="fixed inset-0 bg-black bg-opacity-70 z-50 flex items-center justify-center p-4">
+      <div className="bg-white rounded-3xl p-8 max-w-sm w-full text-center shadow-2xl border-4 border-[#FF4B4B]">
+        <h3 className="text-3xl font-extrabold text-[#FF4B4B] mb-4">⏰ Time's Up!</h3>
+        <p className="text-lg text-gray-700 mb-6">
+          Your 3 minutes for this question have finished. What would you like to do?
+        </p>
+        <div className="space-y-3">
+          <Button
+            className="w-full h-12 bg-[#FFC800] hover:bg-[#FFC800]/90 text-white text-base rounded-2xl font-bold shadow-lg"
+            onClick={handleNeedMoreTime}
+          >
+            Need More Time (Reset Timer)
+          </Button>
+          <Button
+            className="w-full h-12 bg-[#58CC02] hover:bg-[#58CC02]/90 text-white text-base rounded-2xl font-bold shadow-lg"
+            onClick={handleModalNextQuestion}
+          >
+            Check & Move to Next Question →
+          </Button>
+        </div>
+      </div>
+    </div>
+  )
 
   // --- Main Render ---
 
-  if (currentQuestion > MAX_QUESTION) {
+  // Conditional Rendering for the Summary Page
+  if (isQuizFinished) {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
-        <div className="max-w-md mx-auto p-8 text-center bg-white shadow-2xl rounded-3xl border-4 border-[#58CC02]">
-          <h1 className="text-4xl font-extrabold text-[#58CC02] mb-4">Quiz Completed! 🎉</h1>
-          <p className="text-lg text-gray-700 mb-8">You successfully finished all the questions.</p>
-          <div className="space-y-4">
-            <Button
-              className="w-full h-12 bg-[#FFC800] hover:bg-[#FFC800]/90 text-white text-base rounded-2xl font-bold shadow-lg"
-              onClick={handleRetryQuiz}
-            >
-              Retry Quiz
-            </Button>
-            <Button
-              className="w-full h-12 bg-gray-300 text-gray-600 text-base rounded-2xl font-bold disabled:opacity-100"
-              disabled
-            >
-              Next Lesson (Coming Soon)
-            </Button>
-          </div>
-        </div>
-      </div>
+      <QuizSummary
+        summary={quizSummary}
+        questionContent={questionContent}
+        onRetry={handleRetryQuiz}
+      />
     )
   }
 
   return (
     <div className="min-h-screen bg-background">
+      {showTimeUpModal && <TimeUpModal />}
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-5">
-        {/* Header with Timer */}
+        {/* Header with Timer and Toggle */}
         <div className="flex items-center justify-between mb-5">
           <div className="flex items-center gap-2 md:gap-4">
             <h1 className="text-2xl md:text-3xl font-bold text-foreground">Quiz Time!</h1>
           </div>
           <div className="flex items-center gap-4">
-            <div className="bg-[#FFC800] text-white px-5 py-2 rounded-2xl shadow-lg">
+            {/* Timer Display */}
+            <div className={`px-5 py-2 rounded-2xl shadow-lg transition-colors ${
+                isTimerEnabled ? 'bg-[#FFC800] text-white' : 'bg-gray-300 text-gray-600'
+            }`}>
               <span className="font-mono text-lg font-bold">{formatTime(timeRemaining)}</span>
             </div>
-            {/* Mascot Image removed for brevity and focus */}
+            {/* Timer Toggle Button */}
+            <Button
+              onClick={() => setIsTimerEnabled(!isTimerEnabled)}
+              className={`text-sm font-semibold rounded-2xl h-10 w-28 ${
+                isTimerEnabled
+                  ? 'bg-red-500 hover:bg-red-600 text-white'
+                  : 'bg-green-500 hover:bg-green-600 text-white'
+              }`}
+            >
+              {isTimerEnabled ? "Timer: ON" : "Timer: OFF"}
+            </Button>
           </div>
         </div>
 
@@ -476,7 +626,7 @@ export default function QuizPage() {
         </div>
 
         {/* Question Instruction Card */}
-        <div className="bg-[#59b514] border-2 border-[#58CC02] shadow-lg rounded-3xl p-5 mb-4 text-white">
+        <div className="bg-[#58CC02] border-2 border-[#58CC02] shadow-lg rounded-3xl p-5 mb-4 text-white">
           <h2 className="text-xl font-bold mb-2">
             {questionData.title}
           </h2>
@@ -545,13 +695,13 @@ export default function QuizPage() {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mb-4">
             <button
               onClick={() => setShowHint(!showHint)}
-              className="bg-[#FFC800] hover:bg-[#FFC800]/90 text-blue font-semibold py-2.5 px-5 rounded-2xl shadow-lg border-2 border-[#FFC800] transition-transform hover:scale-105 text-sm"
+              className="bg-[#FFC800] hover:bg-[#FFC800]/90 text-white font-semibold py-2.5 px-5 rounded-2xl shadow-lg border-2 border-[#FFC800] transition-transform hover:scale-105 text-sm"
             >
               {showHint ? "Hide Hint" : "Need a Hint?"}
             </button>
             <button
               onClick={() => setShowMistakes(!showMistakes)}
-              className="bg-[#CE82FF] hover:bg-[#CE82FF]/90 text-blue font-semibold py-2.5 px-5 rounded-2xl shadow-lg border-2 border-[#CE82FF] transition-transform hover:scale-105 text-sm"
+              className="bg-[#CE82FF] hover:bg-[#CE82FF]/90 text-white font-semibold py-2.5 px-5 rounded-2xl shadow-lg border-2 border-[#CE82FF] transition-transform hover:scale-105 text-sm"
             >
               {showMistakes ? "Hide Mistakes" : "Common Mistakes"}
             </button>
@@ -611,7 +761,7 @@ export default function QuizPage() {
             ← Previous
           </Button>
           <Button
-            className="flex-1 h-12 bg-[#FFFFFF] border-4 border-green hover:bg-[#58CC02]/90 text-black text-base rounded-2xl font-bold shadow-lg disabled:opacity-50 disabled:cursor-not-allowed"
+            className="flex-1 h-12 bg-[#58CC02] hover:bg-[#58CC02]/90 text-white text-base rounded-2xl font-bold shadow-lg disabled:opacity-50 disabled:cursor-not-allowed"
             onClick={isAnswerChecked ? handleNextQuestion : handleCheckAnswer}
             disabled={
                 // Disable if not checked AND (mcq not selected)
