@@ -1,0 +1,65 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --radius: 0.75rem;
+    --background: 0 0% 100%;
+    --foreground: 0 0% 30%;
+    --card: 0 0% 100%;
+    --card-foreground: 0 0% 30%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 0 0% 30%;
+    --primary: 95 98% 40%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 199 92% 54%;
+    --secondary-foreground: 0 0% 100%;
+    --muted: 0 0% 94%;
+    --muted-foreground: 0 0% 44%;
+    --accent: 47 100% 50%;
+    --accent-foreground: 0 0% 30%;
+    --destructive: 0 100% 65%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 0 0% 90%;
+    --input: 0 0% 94%;
+    --ring: 95 98% 40%;
+    --chart-1: 95 98% 40%;
+    --chart-2: 199 92% 54%;
+    --chart-3: 47 100% 50%;
+    --chart-4: 276 100% 75%;
+    --chart-5: 95 89% 41%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply text-foreground;
+    background-color: #ffffff;
+  }
+}
+
+.react-flow__edge-path {
+  stroke: #cfcfcf !important;
+  stroke-width: 2 !important;
+}
+
+.react-flow__edge {
+  z-index: 1 !important;
+}
+
+.react-flow__node {
+  z-index: 2 !important;
+  background: #58cc02 !important;
+  border: 2px solid #58cc02 !important;
+  border-radius: 12px !important;
+  padding: 14px 18px !important;
+  color: white !important;
+  font-weight: 600 !important;
+  white-space: pre-line !important;
+  min-width: 200px !important;
+  box-shadow: 0 4px 12px rgba(88, 204, 2, 0.25) !important;
+}
