@@ -55,6 +55,27 @@ export default function QuizPage() {
   const [isAnswerChecked, setIsAnswerChecked] = useState(false)
   const [isCorrect, setIsCorrect] = useState<boolean | null>(null)
 
+   // Timer countdown effect
+  useEffect(() => {
+    // Stop if time is already 0
+    if (timeRemaining <= 0) return
+
+    // Decrease every 1 second
+    const timer = setInterval(() => {
+      setTimeRemaining((prev) => prev - 1)
+    }, 1000)
+
+    // Cleanup when component unmounts or timer resets
+    return () => clearInterval(timer)
+  }, [timeRemaining])
+
+  useEffect(() => {
+  if (timeRemaining === 0) {
+    alert("⏰ Time’s up! Try again or move to the next question.")
+    setIsAnswerChecked(true)
+  }
+}, [timeRemaining])
+
   // Get current question data
   const questionData = questions[currentQuestion - 1]
 
@@ -84,6 +105,7 @@ export default function QuizPage() {
       setIsCorrect(null)
       setShowHint(false)
       setShowMistakes(false)
+      setTimeRemaining(60)
     }
   }
 
@@ -95,6 +117,7 @@ export default function QuizPage() {
       setIsCorrect(null)
       setShowHint(false)
       setShowMistakes(false)
+      setTimeRemaining(60)
     }
   }
 
