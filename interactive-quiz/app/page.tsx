@@ -397,6 +397,16 @@ export default function QuizPage() {
       resetQuestionState()
     }
   }
+  // Allow the user to retry the current question
+const handleTryAgain = () => {
+  setSliderValue(50)         // reset slider position
+  setIsAnswerChecked(false)  // hide feedback
+  setIsCorrect(null)         // clear correctness
+  setShowHint(false)         // hide hint if open
+  setShowMistakes(false)     // hide mistakes if open
+  setTimeRemaining(60)       // reset timer
+}
+
   
   // Update handleRetryQuiz to reset Summary state
   const handleRetryQuiz = () => {
@@ -796,6 +806,7 @@ export default function QuizPage() {
 
         {/* Navigation Buttons */}
         <div className="flex gap-3">
+          {/* Previous button */}
           <Button
             variant="outline"
             className="flex-1 h-12 text-base rounded-2xl border-2 font-semibold"
@@ -804,18 +815,44 @@ export default function QuizPage() {
           >
             ← Previous
           </Button>
-          <Button
-            className="flex-1 h-12 bg-[#58CC02] hover:bg-[#58CC02]/90 text-white text-base rounded-2xl font-bold shadow-lg disabled:opacity-50 disabled:cursor-not-allowed"
-            onClick={isAnswerChecked ? handleNextQuestion : handleCheckAnswer}
-            disabled={
-                // Disable if not checked AND (mcq not selected)
-                !isAnswerChecked && (
-                    (questionData.type === 'mcq' && selectedMcqOption === null)
-                )
-            }
-          >
-            {isAnswerChecked ? (currentQuestion >= MAX_QUESTION ? "Finish Quiz" : "Next Question →") : "Check Answer"}
-          </Button>
+
+          {/* Main action area */}
+          {!isAnswerChecked ? (
+            // Before checking
+            <Button
+              className="flex-1 h-12 bg-[#58CC02] hover:bg-[#58CC02]/90 text-white text-base rounded-2xl font-bold shadow-lg"
+              onClick={handleCheckAnswer}
+              disabled={questionData.type === "mcq" && selectedMcqOption === null}
+            >
+              Check Answer
+            </Button>
+          ) : isCorrect ? (
+            // After correct answer
+            <Button
+              className="flex-1 h-12 bg-[#58CC02] hover:bg-[#58CC02]/90 text-white text-base rounded-2xl font-bold shadow-lg"
+              onClick={handleNextQuestion}
+              disabled={currentQuestion >= MAX_QUESTION}
+            >
+              {currentQuestion >= MAX_QUESTION ? "Finish Quiz" : "Next Question →"}
+            </Button>
+          ) : (
+            // ❌ Wrong answer → show both buttons
+            <div className="flex flex-1 gap-3">
+              <Button
+                className="flex-1 h-12 bg-[#CE82FF] hover:bg-[#CE82FF]/90 text-white text-base rounded-2xl font-bold shadow-lg"
+                onClick={handleTryAgain}
+              >
+                Try Again
+              </Button>
+              <Button
+                className="flex-1 h-12 bg-[#58CC02] hover:bg-[#58CC02]/90 text-white text-base rounded-2xl font-bold shadow-lg"
+                onClick={handleNextQuestion}
+                disabled={currentQuestion >= MAX_QUESTION}
+              >
+                {currentQuestion >= MAX_QUESTION ? "Finish Quiz" : "Next Question →"}
+              </Button>
+            </div>
+          )}
         </div>
 
         {/* Progress Indicator */}
