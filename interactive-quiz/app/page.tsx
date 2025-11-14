@@ -10,8 +10,26 @@ import { CalculusGraph } from "@/components/CalculusGraph"
 // Define the initial time in seconds (3 minutes)
 const INITIAL_TIME_SECONDS = 180
 
-// --- Question Data Setup ---
+function shuffleMcqOptions(question: McqQuestion): McqQuestion {
+  const paired = question.options.map((opt, index) => ({
+    text: opt,
+    isCorrect: index === question.correctIndex,
+  }));
 
+  // Fisher-Yates shuffle
+  for (let i = paired.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [paired[i], paired[j]] = [paired[j], paired[i]];
+  }
+
+  const newOptions = paired.map(p => p.text);
+  const newCorrectIndex = paired.findIndex(p => p.isCorrect);
+
+  return { ...question, options: newOptions, correctIndex: newCorrectIndex };
+}
+
+
+// --- Question Data Setup ---
 interface QuestionBase {
   id: number
   title: string
@@ -27,8 +45,8 @@ interface SliderQuestion extends QuestionBase {
 interface McqQuestion extends QuestionBase {
   type: "mcq"
   options: string[]
-  correctIndex: number // Index of the correct option (0-indexed)
-  correctAnswer: string // The string value of the correct answer
+  correctIndex: number 
+  correctAnswer: string
 }
 
 type Question = SliderQuestion | McqQuestion
@@ -42,12 +60,9 @@ interface SummaryItem {
 
 interface QuizSummaryProps {
   summary: SummaryItem[];
-  // Using the same type as the global questionContent for consistency
   questionContent: Record<number, { hints: JSX.Element; mistakes: string[] }>;
   onRetry: () => void;
 }
-// --- END Quiz Summary Types ---
-
 
 const questions: Question[] = [
   {
@@ -94,24 +109,24 @@ const questions: Question[] = [
   } as McqQuestion,
 ]
 
-// Question-specific hints and mistakes 
+// Question-specific hints and mistakes 
 const questionContent: Record<number, {
   hints: JSX.Element
   mistakes: string[]
 }> = {
   1: {
     hints: (
-        <>
-            <p className="text-sm leading-relaxed mb-2">
-                Remember the Power Rule: If <InlineMath math="f(x) = x^n" />, then <InlineMath math="f'(x) = nx^{n-1}" />.
-            </p>
-            <p className="text-sm leading-relaxed mb-1">
-                • For <InlineMath math="f(x) = x^2" />, the derivative is <InlineMath math="f'(x) = 2x" />.
-            </p>
-            <p className="text-sm leading-relaxed mt-2">
-                At <InlineMath math="x = 2" />, the slope should be <InlineMath math="f'(2) = 2(2) = 4" />.
-            </p>
-        </>
+      <>
+        <p className="text-sm leading-relaxed mb-2">
+          Remember the Power Rule: If <InlineMath math="f(x) = x^n" />, then <InlineMath math="f'(x) = nx^{n-1}" />.
+        </p>
+        <p className="text-sm leading-relaxed mb-1">
+          • For <InlineMath math="f(x) = x^2" />, the derivative is <InlineMath math="f'(x) = 2x" />.
+        </p>
+        <p className="text-sm leading-relaxed mt-2">
+          At <InlineMath math="x = 2" />, the slope should be <InlineMath math="f'(2) = 2(2) = 4" />.
+        </p>
+      </>
     ),
     mistakes: [
       "Forgetting to multiply by the exponent: Don't forget to bring down the exponent!",
@@ -121,20 +136,20 @@ const questionContent: Record<number, {
   },
   2: {
     hints: (
-        <>
-            <p className="text-sm leading-relaxed mb-2">
-                To find the global maximum of <InlineMath math="f(x) = -x^2 + 4x" />, set <InlineMath math="f'(x)=0" />:
-            </p>
-            <p className="text-sm leading-relaxed mb-1">
-                • Derivative: <InlineMath math="f'(x) = -2x + 4" />. Solving for <InlineMath math="x" /> gives <InlineMath math="x = 2" />.
-            </p>
-            <p className="text-sm leading-relaxed mb-1">
-                • Find <InlineMath math="f(2)" />: <InlineMath math="f(2) = -(2)^2 + 4(2) = 4" />.
-            </p>
-            <p className="text-sm leading-relaxed mt-2">
-                The global maximum value is <InlineMath math="4" />.
-            </p>
-        </>
+      <>
+        <p className="text-sm leading-relaxed mb-2">
+          To find the global maximum of <InlineMath math="f(x) = -x^2 + 4x" />, set <InlineMath math="f'(x)=0" />:
+        </p>
+        <p className="text-sm leading-relaxed mb-1">
+          • Derivative: <InlineMath math="f'(x) = -2x + 4" />. Solving for <InlineMath math="x" /> gives <InlineMath math="x = 2" />.
+        </p>
+        <p className="text-sm leading-relaxed mb-1">
+          • Find <InlineMath math="f(2)" />: <InlineMath math="f(2) = -(2)^2 + 4(2) = 4" />.
+        </p>
+        <p className="text-sm leading-relaxed mt-2">
+          The global maximum value is <InlineMath math="4" />.
+        </p>
+      </>
     ),
     mistakes: [
       "Confusing x-value with y-value: The maximum occurs at x = 2, but we're asking for the y-value.",
@@ -144,20 +159,20 @@ const questionContent: Record<number, {
   },
   3: {
     hints: (
-        <>
-            <p className="text-sm leading-relaxed mb-2">
-                To find the global minimum of <InlineMath math="f(x) = (x-3)^2 + 1" />, set <InlineMath math="f'(x)=0" />:
-            </p>
-            <p className="text-sm leading-relaxed mb-1">
-                • Derivative: <InlineMath math="f'(x) = 2(x-3)" />. Solving for <InlineMath math="x" /> gives <InlineMath math="x = 3" />.
-            </p>
-            <p className="text-sm leading-relaxed mb-1">
-                • Find <InlineMath math="f(3)" />: <InlineMath math="f(3) = (3-3)^2 + 1 = 1" />.
-            </p>
-            <p className="text-sm leading-relaxed mt-2">
-                The global minimum value is <InlineMath math="1" />.
-            </p>
-        </>
+      <>
+        <p className="text-sm leading-relaxed mb-2">
+          To find the global minimum of <InlineMath math="f(x) = (x-3)^2 + 1" />, set <InlineMath math="f'(x)=0" />:
+        </p>
+        <p className="text-sm leading-relaxed mb-1">
+          • Derivative: <InlineMath math="f'(x) = 2(x-3)" />. Solving for <InlineMath math="x" /> gives <InlineMath math="x = 3" />.
+        </p>
+        <p className="text-sm leading-relaxed mb-1">
+          • Find <InlineMath math="f(3)" />: <InlineMath math="f(3) = (3-3)^2 + 1 = 1" />.
+        </p>
+        <p className="text-sm leading-relaxed mt-2">
+          The global minimum value is <InlineMath math="1" />.
+        </p>
+      </>
     ),
     mistakes: [
       "Confusing x-value with y-value: The minimum occurs at x = 3, but we're asking for the y-value.",
@@ -167,14 +182,14 @@ const questionContent: Record<number, {
   },
   4: {
     hints: (
-        <>
-            <p className="text-sm leading-relaxed mb-2">
-                The derivative of <InlineMath math="f(x) = \sin(x)" /> is <InlineMath math="f'(x) = \cos(x)" />.
-            </p>
-            <p className="text-sm leading-relaxed mt-2">
-                The slope at <InlineMath math="x=0" /> is <InlineMath math="f'(0) = \cos(0) = 1" />.
-            </p>
-        </>
+      <>
+        <p className="text-sm leading-relaxed mb-2">
+          The derivative of <InlineMath math="f(x) = \sin(x)" /> is <InlineMath math="f'(x) = \cos(x)" />.
+        </p>
+        <p className="text-sm leading-relaxed mt-2">
+          The slope at <InlineMath math="x=0" /> is <InlineMath math="f'(0) = \cos(0) = 1" />.
+        </p>
+      </>
     ),
     mistakes: [
       "Using the function value $f(0)=0$ instead of the derivative $f'(0)$.",
@@ -183,17 +198,17 @@ const questionContent: Record<number, {
   },
   5: {
     hints: (
-        <>
-            <p className="text-sm leading-relaxed mb-2">
-                The integral represents the area under the curve <InlineMath math="f(x) = x+1" /> from <InlineMath math="x=-1" /> to <InlineMath math="x=3" />.
-            </p>
-            <p className="text-sm leading-relaxed mb-1">
-                This area forms a single right triangle above the x-axis.
-            </p>
-            <p className="text-sm leading-relaxed mt-2">
-                Base length is <InlineMath math="3 - (-1) = 4" />. Height is <InlineMath math="f(3) = 4" />. Area: <InlineMath math="\frac{1}{2} \cdot 4 \cdot 4 = 8" />.
-            </p>
-        </>
+      <>
+        <p className="text-sm leading-relaxed mb-2">
+          The integral represents the area under the curve <InlineMath math="f(x) = x+1" /> from <InlineMath math="x=-1" /> to <InlineMath math="x=3" />.
+        </p>
+        <p className="text-sm leading-relaxed mb-1">
+          This area forms a single right triangle above the x-axis.
+        </p>
+        <p className="text-sm leading-relaxed mt-2">
+          Base length is <InlineMath math="3 - (-1) = 4" />. Height is <InlineMath math="f(3) = 4" />. Area: <InlineMath math="\frac{1}{2} \cdot 4 \cdot 4 = 8" />.
+        </p>
+      </>
     ),
     mistakes: [
       "Using the wrong integration bounds or forgetting the bounds.",
@@ -205,14 +220,13 @@ const questionContent: Record<number, {
 
 const MAX_QUESTION = 5
 
-// --- Quiz Summary Component (Updated for Seamless Explanation Toggle) ---
+// --- Quiz Summary Component ---
 const QuizSummary = ({ summary, questionContent, onRetry }: QuizSummaryProps) => {
   // Local state to track which explanations are open. Using an object for quick lookups.
   const [openExplanations, setOpenExplanations] = useState<Record<number, boolean>>({});
 
   const correctCount = useMemo(() => summary.filter(item => item.isCorrect).length, [summary]);
   const totalQuestions = summary.length;
-  // Removed ** bolding from the percentage score display
   const scorePercentage = ((correctCount / totalQuestions) * 100).toFixed(0);
 
   // Toggle function
@@ -226,13 +240,13 @@ const QuizSummary = ({ summary, questionContent, onRetry }: QuizSummaryProps) =>
   return (
     <div className="min-h-screen bg-background py-10">
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-        
+
         {/* Score Header Card */}
         <div className="bg-[#1CB0F6] shadow-2xl rounded-3xl p-8 text-center text-white mb-8 border-4 border-[#1CB0F6]">
           <h1 className="text-4xl font-extrabold mb-3">Quiz Results</h1>
           <p className="text-2xl font-semibold">You scored {correctCount} out of {totalQuestions}</p>
           <div className="mt-4 bg-white text-[#1CB0F6] px-5 py-2 rounded-xl inline-block shadow-lg">
-             <span className="text-3xl font-extrabold">{scorePercentage}%</span>
+            <span className="text-3xl font-extrabold">{scorePercentage}%</span>
           </div>
         </div>
 
@@ -241,113 +255,115 @@ const QuizSummary = ({ summary, questionContent, onRetry }: QuizSummaryProps) =>
           <h2 className="text-2xl font-bold text-foreground mb-4 border-b-2 pb-2">Detailed Breakdown</h2>
           <div className="space-y-6">
             {summary.map((item, index) => {
-                const questionId = item.question.id;
-                const isOpen = openExplanations[questionId];
-                const cardBgColor = item.isCorrect ? 'bg-[#58CC02]' : 'bg-[#FF4B4B]';
-                const cardBorderColor = item.isCorrect ? 'border-[#4AA802]' : 'border-[#D94242]';
+              const questionId = item.question.id;
+              const isOpen = openExplanations[questionId];
+              const cardBgColor = item.isCorrect ? 'bg-[#58CC02]' : 'bg-[#FF4B4B]';
+              const cardBorderColor = item.isCorrect ? 'border-[#4AA802]' : 'border-[#D94242]';
 
-                return (
-                    <div
-                        key={questionId}
-                        className={`p-5 rounded-3xl border-2 transition-all shadow-lg ${cardBgColor} ${cardBorderColor}`} 
+              return (
+                <div
+                  key={questionId}
+                  className={`p-5 rounded-3xl border-2 transition-all shadow-lg ${cardBgColor} ${cardBorderColor}`}
+                >
+                  <div className="flex justify-between items-start mb-3">
+                    <h3 className="text-lg font-bold text-white">
+                      Q{index + 1}: {item.question.title}
+                    </h3>
+                    { }
+                    <span className={`px-4 py-1 rounded-full text-sm font-bold shadow-sm bg-white ${item.isCorrect
+                        ? 'text-[#58CC02]'
+                        : 'text-[#FF4B4B]'
+                      }`}>
+                      {item.isCorrect ? 'Correct' : 'Incorrect'}
+                    </span>
+                  </div>
+
+                  <div className="text-sm space-y-2 pl-2 mb-4 text-white">
+                    <p>
+                      <span className="font-bold">Your Answer:</span>{' '}
+                      <span className="font-semibold">
+                        {item.userAnswer || (item.question.type === 'slider' ? 'Not Answered' : 'Not Selected')}
+                      </span>
+                    </p>
+                    <p>
+                      <span className="font-bold">Correct Answer:</span>{' '}
+                      <span className="font-semibold">
+                        {item.question.type === 'mcq'
+                          ? (item.question as McqQuestion).correctAnswer
+                          : (item.question as SliderQuestion).correctAnswer
+                        }
+                      </span>
+                    </p>
+                  </div>
+
+                  {/* Explanation Toggle/Container */}
+                  <div
+                    className={`rounded-2xl shadow-inner transition-all duration-300 overflow-hidden ${isOpen ? 'border-2 border-[#FFC800]' : ''}`}
+                  >
+                    {/* Toggle Button */}
+                    <button
+                      onClick={() => toggleExplanation(questionId)}
+                      className={`w-full bg-[#FFC800] hover:bg-[#FFC800]/90 text-white font-bold py-3 px-5 text-sm flex items-center justify-between transition-colors ${isOpen ? 'rounded-t-2xl' : 'rounded-2xl'
+                        }`}
                     >
-                        <div className="flex justify-between items-start mb-3">
-                            <h3 className="text-lg font-bold text-white">
-                                Q{index + 1}: {item.question.title}
-                            </h3>
-                            {}
-                            <span className={`px-4 py-1 rounded-full text-sm font-bold shadow-sm bg-white ${
-                                item.isCorrect
-                                  ? 'text-[#58CC02]' 
-                                  : 'text-[#FF4B4B]'
-                            }`}>
-                                {item.isCorrect ? 'Correct' : 'Incorrect'}
-                            </span>
-                        </div>
+                      <span className="text-base">{isOpen ? 'Hide Solution Details' : 'Show Solution Details'}</span>
+                      <span>{isOpen ? '▲' : '▼'}</span>
+                    </button>
 
-                        <div className="text-sm space-y-2 pl-2 mb-4 text-white"> 
-                            <p>
-                                <span className="font-bold">Your Answer:</span>{' '}
-                                <span className="font-semibold">
-                                    {item.userAnswer || (item.question.type === 'slider' ? 'Not Answered' : 'Not Selected')}
-                                </span>
-                            </p>
-                            <p>
-                                <span className="font-bold">Correct Answer:</span>{' '}
-                                <span className="font-semibold">
-                                    {item.question.type === 'mcq'
-                                      ? (item.question as McqQuestion).correctAnswer
-                                      : (item.question as SliderQuestion).correctAnswer
-                                    }
-                                </span>
-                            </p>
-                        </div>
-
-                        {/* Explanation Toggle/Container */}
-                        <div 
-                          className={`rounded-2xl shadow-inner transition-all duration-300 overflow-hidden ${isOpen ? 'border-2 border-[#FFC800]' : ''}`}
-                        >
-                            {/* Toggle Button */}
-                            <button
-                                onClick={() => toggleExplanation(questionId)}
-                                className={`w-full bg-[#FFC800] hover:bg-[#FFC800]/90 text-white font-bold py-3 px-5 text-sm flex items-center justify-between transition-colors ${
-                                    isOpen ? 'rounded-t-2xl' : 'rounded-2xl'
-                                }`}
-                            >
-                                <span className="text-base">{isOpen ? 'Hide Solution Details' : 'Show Solution Details'}</span>
-                                <span>{isOpen ? '▲' : '▼'}</span>
-                            </button>
-                            
-                            {/* Explanation Content */}
-                            {isOpen && (
-                                <div className="p-4 text-white border-t border-white/50 bg-[#FFC800]">
-                                    {questionContent[questionId].hints}
-                                </div>
-                            )}
-                        </div>
-                    </div>
-                );
+                    {/* Explanation Content */}
+                    {isOpen && (
+                      <div className="p-4 text-white border-t border-white/50 bg-[#FFC800]">
+                        {questionContent[questionId].hints}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              );
             })}
           </div>
         </div>
 
         {/* Action Buttons */}
         <div className="space-y-4">
-            <Button
-              className="w-full h-14 bg-[#FFC800] hover:bg-[#FFC800]/90 text-white text-lg rounded-2xl font-bold shadow-lg transition-transform hover:scale-[1.01]"
-              onClick={onRetry}
-            >
-              Retry Quiz
-            </Button>
-            <Button
-              className="w-full h-14 bg-gray-300 text-gray-600 text-lg rounded-2xl font-bold shadow-lg disabled:opacity-100"
-              disabled
-            >
-              Next Lesson (Coming Soon!)
-            </Button>
+          <Button
+            className="w-full h-14 bg-[#FFC800] hover:bg-[#FFC800]/90 text-white text-lg rounded-2xl font-bold shadow-lg transition-transform hover:scale-[1.01]"
+            onClick={onRetry}
+          >
+            Retry Quiz
+          </Button>
+          <Button
+            className="w-full h-14 bg-gray-300 text-gray-600 text-lg rounded-2xl font-bold shadow-lg disabled:opacity-100"
+            disabled
+          >
+            Next Lesson (Coming Soon!)
+          </Button>
         </div>
       </div>
     </div>
   );
 };
 
-
-
 export default function QuizPage() {
   const [currentQuestion, setCurrentQuestion] = useState(1)
   const [sliderValue, setSliderValue] = useState(50)
   const [timeRemaining, setTimeRemaining] = useState(INITIAL_TIME_SECONDS)
-  const [isTimerEnabled, setIsTimerEnabled] = useState(true) 
+  const [isTimerEnabled, setIsTimerEnabled] = useState(true)
   const [showHint, setShowHint] = useState(false)
   const [showMistakes, setShowMistakes] = useState(false)
   const [isAnswerChecked, setIsAnswerChecked] = useState(false)
   const [isCorrect, setIsCorrect] = useState<boolean | null>(null)
   const [selectedMcqOption, setSelectedMcqOption] = useState<number | null>(null)
-  const [showTimeUpModal, setShowTimeUpModal] = useState(false) 
+  const [showTimeUpModal, setShowTimeUpModal] = useState(false)
   const [quizSummary, setQuizSummary] = useState<SummaryItem[]>([])
   const [isQuizFinished, setIsQuizFinished] = useState(false)
 
-  const questionData = questions[currentQuestion - 1]
+  const shuffledQuestions = useMemo(() => {
+    return questions.map(q =>
+      q.type === "mcq" ? shuffleMcqOptions(q as McqQuestion) : q
+    );
+  }, []);
+  
+  const questionData = shuffledQuestions[currentQuestion - 1];
 
   // Timer countdown effect
   useEffect(() => {
@@ -361,7 +377,7 @@ export default function QuizPage() {
     return () => clearInterval(timer)
   }, [timeRemaining, isTimerEnabled, isAnswerChecked])
 
-  // Time's up trigger 
+  // Time's up trigger 
   useEffect(() => {
     if (isTimerEnabled && timeRemaining === 0) {
       setShowTimeUpModal(true)
@@ -377,8 +393,20 @@ export default function QuizPage() {
     setShowMistakes(false)
     setSelectedMcqOption(null)
     setTimeRemaining(INITIAL_TIME_SECONDS)
-    setShowTimeUpModal(false) 
+    setShowTimeUpModal(false)
   }
+
+  // handleTryAgain function
+  const handleTryAgain = () => {
+    setSliderValue(50)         // reset slider position
+    setIsAnswerChecked(false)  // hide feedback
+    setIsCorrect(null)         // clear correctness
+    setShowHint(false)         // hide hint if open
+    setShowMistakes(false)     // hide mistakes if open
+    setTimeRemaining(INITIAL_TIME_SECONDS)
+    setSelectedMcqOption(null) // Reset MCQ selection
+  }
+
 
   // Question navigation
   const handleNextQuestion = () => {
@@ -386,8 +414,7 @@ export default function QuizPage() {
       setCurrentQuestion(currentQuestion + 1)
       resetQuestionState()
     } else {
-        // Switch to Summary View
-        setIsQuizFinished(true)
+      setIsQuizFinished(true)
     }
   }
 
@@ -397,30 +424,20 @@ export default function QuizPage() {
       resetQuestionState()
     }
   }
-  // Allow the user to retry the current question
-const handleTryAgain = () => {
-  setSliderValue(50)         // reset slider position
-  setIsAnswerChecked(false)  // hide feedback
-  setIsCorrect(null)         // clear correctness
-  setShowHint(false)         // hide hint if open
-  setShowMistakes(false)     // hide mistakes if open
-  setTimeRemaining(60)       // reset timer
-}
 
-  
   // Update handleRetryQuiz to reset Summary state
   const handleRetryQuiz = () => {
     setCurrentQuestion(1)
     resetQuestionState()
-    setTimeRemaining(INITIAL_TIME_SECONDS) 
-    setQuizSummary([]) // Reset summary data
-    setIsQuizFinished(false) // Exit summary view
+    setTimeRemaining(INITIAL_TIME_SECONDS)
+    setQuizSummary([])
+    setIsQuizFinished(false)
   }
 
   // Answer checking logic to store results
   const handleCheckAnswer = () => {
     let correct = false;
-    let userAnswer = ""; // Variable to store user's answer string
+    let userAnswer = ""; 
 
     if (questionData.type === "slider") {
       const sliderAnswer = parseFloat(displayValue);
@@ -442,7 +459,7 @@ const handleTryAgain = () => {
     };
 
     setQuizSummary(prevSummary => {
-      // Check if we are just updating an existing item 
+      // Check if we are just updating an existing item 
       const existingIndex = prevSummary.findIndex(item => item.question.id === questionData.id);
       if (existingIndex > -1) {
         // If found, update the item
@@ -466,32 +483,31 @@ const handleTryAgain = () => {
 
   const handleModalNextQuestion = () => {
     setShowTimeUpModal(false)
-    // Check answer and proceed (this mimics clicking the Check Answer button, then Next)
-    handleCheckAnswer() 
+    handleCheckAnswer()
     setTimeout(handleNextQuestion, 500) // Small delay to show feedback before moving
   }
 
 
-  // Convert slider value based on question type 
+  // Convert slider value based on question type 
   const displayValue = currentQuestion === 1
     ? ((sliderValue / 100) * 10 - 5).toFixed(1)
     : ((sliderValue / 100) * 5).toFixed(1)
 
-  // Format time as MM:SS 
+  // Format time as MM:SS 
   const formatTime = (seconds: number) => {
     const mins = Math.floor(seconds / 60)
     const secs = seconds % 60
     return `${mins}:${secs.toString().padStart(2, '0')}`
   }
 
-  // Determine question type for graph component 
+  // Determine question type for graph component 
   const getGraphQuestionType = () => {
     if (currentQuestion === 1) return "derivative"
     if (currentQuestion === 2) return "maximum"
     if (currentQuestion === 3) return "minimum"
-    if (currentQuestion === 4) return "mcq_tangent" 
-    if (currentQuestion === 5) return "integral" 
-    return "mcq_tangent" 
+    if (currentQuestion === 4) return "mcq_tangent"
+    if (currentQuestion === 5) return "integral"
+    return "mcq_tangent"
   }
 
   // --- JSX Helpers ---
@@ -563,15 +579,15 @@ const handleTryAgain = () => {
         )
       case 5:
         return (
-            <>
-                Area under <InlineMath math="f(x) = x+1" /> from <InlineMath math="x=-1" /> to <InlineMath math="x=3" />
-            </>
+          <>
+            Area under <InlineMath math="f(x) = x+1" /> from <InlineMath math="x=-1" /> to <InlineMath math="x=3" />
+          </>
         )
       default:
         return <InlineMath math="Graph" />
     }
   }
-  
+
   const McqOptions = (data: McqQuestion) => (
     <div className="grid grid-cols-1 gap-3">
       {data.options.map((option, index) => (
@@ -579,24 +595,24 @@ const handleTryAgain = () => {
           key={index}
           onClick={() => !isAnswerChecked && setSelectedMcqOption(index)}
           className={`
-            w-full py-4 px-5 rounded-xl border-2 font-bold transition-all duration-200 text-base
-            ${selectedMcqOption === index
+w-full py-4 px-5 rounded-xl border-2 font-bold transition-all duration-200 text-base
+${selectedMcqOption === index
               ? isAnswerChecked
                 ? (index === data.correctIndex ? 'bg-[#58CC02] border-[#4AA802] text-white shadow-lg' : 'bg-[#FF4B4B] border-[#D94242] text-white shadow-lg')
                 : 'bg-yellow-300 border-yellow-400 text-gray-900 shadow-md'
               : 'bg-white border-gray-200 text-gray-700 hover:bg-gray-100'
             }
-            ${isAnswerChecked && index === data.correctIndex && selectedMcqOption !== index ? 'border-4 border-[#58CC02] text-gray-900' : ''}
-          `}
+${isAnswerChecked && index === data.correctIndex && selectedMcqOption !== index ? 'border-4 border-[#58CC02] text-gray-900' : ''}
+`}
           disabled={isAnswerChecked}
         >
           {/* Render Q4 options as text, Q5 options as math (since they are numbers) */}
-          {data.id === 5 ? <InlineMath math={option} /> : option} 
+          {data.id === 5 ? <InlineMath math={option} /> : option}
         </button>
       ))}
     </div>
   )
-  
+
   // --- Time Up Modal Component ---
   const TimeUpModal = () => (
     <div className="fixed inset-0 bg-black bg-opacity-70 z-50 flex items-center justify-center p-4">
@@ -647,19 +663,17 @@ const handleTryAgain = () => {
           </div>
           <div className="flex items-center gap-4">
             {/* Timer Display */}
-            <div className={`px-5 py-2 rounded-2xl shadow-lg transition-colors ${
-                isTimerEnabled ? 'bg-[#FFC800] text-white' : 'bg-gray-300 text-gray-600'
-            }`}>
+            <div className={`px-5 py-2 rounded-2xl shadow-lg transition-colors ${isTimerEnabled ? 'bg-[#FFC800] text-white' : 'bg-gray-300 text-gray-600'
+              }`}>
               <span className="font-mono text-lg font-bold">{formatTime(timeRemaining)}</span>
             </div>
             {/* Timer Toggle Button */}
             <Button
               onClick={() => setIsTimerEnabled(!isTimerEnabled)}
-              className={`text-sm font-semibold rounded-2xl h-10 w-28 ${
-                isTimerEnabled
+              className={`text-sm font-semibold rounded-2xl h-10 w-28 ${isTimerEnabled
                   ? 'bg-red-500 hover:bg-red-600 text-white'
                   : 'bg-green-500 hover:bg-green-600 text-white'
-              }`}
+                }`}
             >
               {isTimerEnabled ? "Timer: ON" : "Timer: OFF"}
             </Button>
@@ -689,7 +703,7 @@ const handleTryAgain = () => {
           </p>
         </div>
 
-        {/* Interactive/Graph Card (Always show for Q1-Q5) */}
+        {/* Interactive/Graph Card */}
         <div className="bg-[#1CB0F6] rounded-3xl p-6 shadow-lg text-white mb-4">
           <h3 className="text-xl font-bold mb-4">
             {graphTitle()}
@@ -705,7 +719,7 @@ const handleTryAgain = () => {
           </div>
         </div>
 
-        {/* Slider Section Card (Only for Slider Questions) */}
+        {/* Slider Section Card  */}
         {questionData.type === "slider" && (
           <div className="bg-white border-2 shadow-lg rounded-3xl p-5 mb-4">
             <h3 className="text-base font-bold text-foreground mb-4">
@@ -735,7 +749,7 @@ const handleTryAgain = () => {
           </div>
         )}
 
-        {/* MCQ Options Section Card (Only for MCQ Questions) */}
+        {/* MCQ Options Section Card */}
         {questionData.type === "mcq" && (
           <div className="bg-white border-2 shadow-lg rounded-3xl p-5 mb-4">
             <h3 className="text-base font-bold text-foreground mb-4">
@@ -744,31 +758,30 @@ const handleTryAgain = () => {
             {McqOptions(questionData as McqQuestion)}
           </div>
         )}
-        
+
         {/* Helper Buttons */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mb-4">
-            <button
-              onClick={() => setShowHint(!showHint)}
-              className="bg-[#FFC800] hover:bg-[#FFC800]/90 text-white font-semibold py-2.5 px-5 rounded-2xl shadow-lg border-2 border-[#FFC800] transition-transform hover:scale-105 text-sm"
-            >
-              {showHint ? "Hide Hint" : "Need a Hint?"}
-            </button>
-            <button
-              onClick={() => setShowMistakes(!showMistakes)}
-              className="bg-[#CE82FF] hover:bg-[#CE82FF]/90 text-white font-semibold py-2.5 px-5 rounded-2xl shadow-lg border-2 border-[#CE82FF] transition-transform hover:scale-105 text-sm"
-            >
-              {showMistakes ? "Hide Mistakes" : "Common Mistakes"}
-            </button>
+          <button
+            onClick={() => setShowHint(!showHint)}
+            className="bg-[#FFC800] hover:bg-[#FFC800]/90 text-white font-semibold py-2.5 px-5 rounded-2xl shadow-lg border-2 border-[#FFC800] transition-transform hover:scale-105 text-sm"
+          >
+            {showHint ? "Hide Hint" : "Need a Hint?"}
+          </button>
+          <button
+            onClick={() => setShowMistakes(!showMistakes)}
+            className="bg-[#CE82FF] hover:bg-[#CE82FF]/90 text-white font-semibold py-2.5 px-5 rounded-2xl shadow-lg border-2 border-[#CE82FF] transition-transform hover:scale-105 text-sm"
+          >
+            {showMistakes ? "Hide Mistakes" : "Common Mistakes"}
+          </button>
         </div>
 
 
         {/* Feedback Message */}
         {isAnswerChecked && isCorrect !== null && (
-          <div className={`border-2 shadow-lg rounded-3xl p-5 mb-4 text-white ${
-            isCorrect
+          <div className={`border-2 shadow-lg rounded-3xl p-5 mb-4 text-white ${isCorrect
               ? 'bg-[#58CC02] border-[#58CC02]'
               : 'bg-[#FF4B4B] border-[#FF4B4B]'
-          }`}>
+            }`}>
             <h3 className="text-xl font-bold mb-2">
               {isCorrect ? 'Correct! 🥳' : 'Not Quite 🤔'}
             </h3>
@@ -781,7 +794,7 @@ const handleTryAgain = () => {
           </div>
         )}
 
-        {/* Hint Panel (Now using the JSX fragments from questionContent) */}
+        {/* Hint Panel */}
         {showHint && (
           <div className="bg-[#FFC800] border-2 border-[#FFC800] shadow-lg rounded-3xl p-5 mb-4 text-white">
             <h3 className="text-lg font-bold mb-2">Hint</h3>
@@ -806,7 +819,6 @@ const handleTryAgain = () => {
 
         {/* Navigation Buttons */}
         <div className="flex gap-3">
-          {/* Previous button */}
           <Button
             variant="outline"
             className="flex-1 h-12 text-base rounded-2xl border-2 font-semibold"
@@ -818,25 +830,23 @@ const handleTryAgain = () => {
 
           {/* Main action area */}
           {!isAnswerChecked ? (
-            // Before checking
             <Button
-              className="flex-1 h-12 bg-[#58CC02] hover:bg-[#58CC02]/90 text-white text-base rounded-2xl font-bold shadow-lg"
+              className="flex-1 h-12 bg-[#58CC02] hover:bg-[#58CC02]/90 text-white text-base rounded-2xl font-bold shadow-lg disabled:opacity-50 disabled:cursor-not-allowed"
               onClick={handleCheckAnswer}
-              disabled={questionData.type === "mcq" && selectedMcqOption === null}
+              disabled={
+                questionData.type === "mcq" && selectedMcqOption === null
+              }
             >
               Check Answer
             </Button>
           ) : isCorrect ? (
-            // After correct answer
             <Button
               className="flex-1 h-12 bg-[#58CC02] hover:bg-[#58CC02]/90 text-white text-base rounded-2xl font-bold shadow-lg"
               onClick={handleNextQuestion}
-              disabled={currentQuestion >= MAX_QUESTION}
             >
               {currentQuestion >= MAX_QUESTION ? "Finish Quiz" : "Next Question →"}
             </Button>
           ) : (
-            // ❌ Wrong answer → show both buttons
             <div className="flex flex-1 gap-3">
               <Button
                 className="flex-1 h-12 bg-[#CE82FF] hover:bg-[#CE82FF]/90 text-white text-base rounded-2xl font-bold shadow-lg"
@@ -847,7 +857,6 @@ const handleTryAgain = () => {
               <Button
                 className="flex-1 h-12 bg-[#58CC02] hover:bg-[#58CC02]/90 text-white text-base rounded-2xl font-bold shadow-lg"
                 onClick={handleNextQuestion}
-                disabled={currentQuestion >= MAX_QUESTION}
               >
                 {currentQuestion >= MAX_QUESTION ? "Finish Quiz" : "Next Question →"}
               </Button>
@@ -860,9 +869,8 @@ const handleTryAgain = () => {
           {[1, 2, 3, 4, 5].map((q) => (
             <div
               key={q}
-              className={`h-2 rounded-full transition-all duration-300 ${
-                q <= currentQuestion ? 'bg-[#58CC02]' : 'bg-muted'
-              }`}
+              className={`h-2 rounded-full transition-all duration-300 ${q <= currentQuestion ? 'bg-[#58CC02]' : 'bg-muted'
+                }`}
             ></div>
           ))}
         </div>
