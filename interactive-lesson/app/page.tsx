@@ -46,19 +46,12 @@ export default function LessonPage() {
   return (
     <div className="min-h-screen bg-background">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-        {/* Header with short "you will learn" intro */}
+        {/* Header */}
         <div className="flex items-start justify-between mb-6 gap-4">
           <div>
             <h1 className="text-3xl md:text-4xl font-bold text-foreground">
               {lessonTitle}
             </h1>
-            <p className="mt-2 text-sm md:text-base text-muted-foreground max-w-xl">
-              In this lesson, you&apos;ll learn how to quickly find the derivative
-              of functions like <InlineMath math="x^3" /> or{" "}
-              <InlineMath math="x^{1/2}" /> using the Power Rule. We&apos;ll start
-              with the main idea, look at a few examples, and then let you
-              experiment with the exponent yourself.
-            </p>
           </div>
           <img
             src="/regular-mode.png"
