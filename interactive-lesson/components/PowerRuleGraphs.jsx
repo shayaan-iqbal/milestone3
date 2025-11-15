@@ -26,12 +26,13 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
-import { InlineMath, BlockMath } from "react-katex";
+import { InlineMath } from "react-katex";
 import "katex/dist/katex.min.css";
 
 export default function PowerRuleGraphs() {
   const [selected, setSelected] = useState("x^3");
 
+  // plain JS objects (no TypeScript types)
   const functions = {
     "x^2": (x) => x * x,
     "x^3": (x) => x * x * x,
@@ -64,14 +65,17 @@ export default function PowerRuleGraphs() {
     "e^x": "e^{x}",
   };
 
-
   const data = useMemo(() => {
     const pts = [];
     for (let x = -5; x <= 5; x += 0.1) {
+      const fx = functions[selected](x);
+      const dx = derivatives[selected](x);
       pts.push({
+        // nicer x labels
         x: Number(x.toFixed(2)),
-        f: functions[selected](x),
-        d: derivatives[selected](x),
+        // avoid ugly float tails
+        f: Number(fx.toFixed(4)),
+        d: Number(dx.toFixed(4)),
       });
     }
     return pts;
@@ -90,33 +94,32 @@ export default function PowerRuleGraphs() {
           {/* Dropdown + Reset */}
           <div className="flex items-center gap-4 mb-6">
             <Select value={selected} onValueChange={setSelected}>
-            <SelectTrigger className="w-[180px]">
+              <SelectTrigger className="w-[180px]">
                 <SelectValue asChild>
-                <div className="whitespace-normal overflow-visible text-wrap">
+                  <div className="whitespace-normal overflow-visible text-wrap">
                     <InlineMath math={`f(x) = ${latexFns[selected]}`} />
-                </div>
+                  </div>
                 </SelectValue>
-            </SelectTrigger>
+              </SelectTrigger>
 
-            <SelectContent>
+              <SelectContent>
                 <SelectItem value="x^2">
-                <InlineMath math="f(x) = x^{2}" />
+                  <InlineMath math="f(x) = x^{2}" />
                 </SelectItem>
                 <SelectItem value="x^3">
-                <InlineMath math="f(x) = x^{3}" />
+                  <InlineMath math="f(x) = x^{3}" />
                 </SelectItem>
                 <SelectItem value="sin(x)">
-                <InlineMath math="f(x) = \sin(x)" />
+                  <InlineMath math="f(x) = \sin(x)" />
                 </SelectItem>
                 <SelectItem value="cos(x)">
-                <InlineMath math="f(x) = \cos(x)" />
+                  <InlineMath math="f(x) = \cos(x)" />
                 </SelectItem>
                 <SelectItem value="e^x">
-                <InlineMath math="f(x) = e^{x}" />
+                  <InlineMath math="f(x) = e^{x}" />
                 </SelectItem>
-            </SelectContent>
+              </SelectContent>
             </Select>
-
 
             <Button onClick={() => setSelected("x^3")}>Reset</Button>
           </div>
@@ -125,7 +128,6 @@ export default function PowerRuleGraphs() {
           <Card className="mb-8 p-4 shadow-lg">
             <div className="flex items-center justify-between mb-4">
               <h2 className="text-xl font-semibold">
-                {/* Render "Before: f(x) = <latex>" */}
                 <span className="mr-2">Before:</span>
                 <InlineMath math={`f(x) = ${latexFns[selected]}`} />
               </h2>
@@ -152,10 +154,14 @@ export default function PowerRuleGraphs() {
                   <YAxis tick={{ fontSize: 12 }} tickCount={7} />
                   <Tooltip
                     formatter={(value, name) => {
-                      if (name === "f") return [value, "f(x)"];
-                      if (name === "d") return [value, "f'(x)"];
-                      return [value, name];
+                      const formatted = Number(value).toFixed(2);
+                      if (name === "f") return [formatted, "f(x)"];
+                      if (name === "d") return [formatted, "f'(x)"];
+                      return [formatted, name];
                     }}
+                    labelFormatter={(label) =>
+                      `x = ${Number(label).toFixed(2)}`
+                    }
                   />
                   <Line
                     type="monotone"
@@ -200,10 +206,14 @@ export default function PowerRuleGraphs() {
                   <YAxis tick={{ fontSize: 12 }} tickCount={7} />
                   <Tooltip
                     formatter={(value, name) => {
-                      if (name === "f") return [value, "f(x)"];
-                      if (name === "d") return [value, "f'(x)"];
-                      return [value, name];
+                      const formatted = Number(value).toFixed(2);
+                      if (name === "f") return [formatted, "f(x)"];
+                      if (name === "d") return [formatted, "f'(x)"];
+                      return [formatted, name];
                     }}
+                    labelFormatter={(label) =>
+                      `x = ${Number(label).toFixed(2)}`
+                    }
                   />
                   <Line
                     type="monotone"
