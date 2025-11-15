@@ -152,7 +152,6 @@ export default function PowerRuleGraphs() {
                   <YAxis tick={{ fontSize: 12 }} tickCount={7} />
                   <Tooltip
                     formatter={(value, name) => {
-                      // nicer tooltips for f and d
                       if (name === "f") return [value, "f(x)"];
                       if (name === "d") return [value, "f'(x)"];
                       return [value, name];
