@@ -3,6 +3,8 @@
 import { useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
+import Animation from "@/components/animation"
+import PowerRuleGraphs from "@/components/PowerRuleGraphs"
 import { InlineMath, BlockMath } from "react-katex"
 import "katex/dist/katex.min.css"
 
@@ -147,28 +149,21 @@ export default function LessonPage() {
           <div className="lg:col-span-2 space-y-5">
             {/* Interactive Demo Placeholder */}
             <div className="bg-[#1CB0F6] rounded-3xl p-6 shadow-lg text-white">
-              <h3 className="text-xl font-bold mb-4">Visual Demo</h3>
-              <div className="bg-white/10 backdrop-blur-sm rounded-2xl p-8 min-h-[695px] flex flex-col items-center justify-center border-2 border-white/20">
+              <h3 className="text-xl font-bold mb-4">Detailed Notes</h3>
+              <div className="bg-white/90 backdrop-blur-sm rounded-2xl p-8 min-h-[695px] flex flex-col items-center justify-center border-2 border-white/20">
                 {/* TODO: Replace with actual interactive visualization */}
-                <img
-                  src="/regular-mode.png"
-                  alt="Demo"
-                  className="w-40 h-40 object-contain opacity-40 mb-4"
-                />
-                <div className="text-center">
-                  <p className="text-sm text-white/80 mb-4">
-                    TODO: Implement interactive visualization here
-                  </p>
-                  <p className="text-xs text-white/60">
-                    Suggested: Animated graph showing how the power rule works
-                    <br />
-                    - Display function f(x) = x^n
-                    <br />
-                    - Show tangent lines at various points
-                    <br />
-                    - Animate the transformation from f(x) to f'(x)
-                  </p>
+
+                <div className="bg-white rounded-3xl p-6">
+                  <Animation />
                 </div>
+
+                <div className="w-full bg-white rounded-3xl p-6 shadow border">
+                  <h4 className="text-xl font-bold text-black mb-4">Function vs Derivative</h4>
+                  <PowerRuleGraphs />
+                </div>
+
+
+
               </div>
             </div>
 
